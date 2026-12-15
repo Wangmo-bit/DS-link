@@ -21,7 +21,7 @@ export const BRIDGE = Object.freeze({
   // The commit that first carries this exact generator; written by the
   // release commit that finalizes the tool (kept as a literal, never derived
   // at run time, so a receipt names the reviewed source).
-  generatorCommit: 'PENDING-RELEASE-COMMIT',
+  generatorCommit: '0852b63094a9d8a7f90e13fe098e3b3b74dbbf07',
 });
 
 async function readRegularExact(path, expectedMode) {

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 import {build} from 'esbuild';
 
 const bundle=await build({entryPoints:['src/client/native-flow.jsx'],bundle:true,write:false,format:'cjs',platform:'browser',external:['react','@deepseek-ai/*'],logLevel:'silent'});
@@ -10,7 +11,7 @@ const mod={exports:{}};
 new Function('require','module','exports',bundle.outputFiles[0].text)(name=>name==='react'?React:{MarkdownText:()=>null},mod,mod.exports);
 
 function createRenderer(root) {
-  const instances=new Map(), dispatcher=React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
+  const instances=new Map(), dispatcher=dispatcherRef;
   const equal=(a,b)=>a && b && a.length===b.length && a.every((v,i)=>Object.is(v,b[i]));
   let dirty=true,tree,renders=0;
   const invalidate=()=>{dirty=true;};

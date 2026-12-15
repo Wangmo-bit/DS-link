@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -49,7 +50,7 @@ const imageSkin = await loadClientEntry('src/client/image-skin.jsx');
 
 /* ── Hook dispatcher ─────────────────────────────────────────────────────── */
 
-const dispatcherRef = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED?.ReactCurrentDispatcher;
+
 assert.ok(dispatcherRef, 'test requires ReactCurrentDispatcher');
 
 const sameDeps = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
@@ -136,7 +137,7 @@ function renderNodes(element, context, pathName) {
   if (!React.isValidElement(element)) throw new Error(`unsupported test node at ${pathName}`);
 
   const { type, props } = element;
-  if (type === React.Fragment || type?.$$typeof === Symbol.for('react.provider')) return renderNodes(props?.children, context, `${pathName}.fragment`);
+  if (type === React.Fragment || (type?.$$typeof === Symbol.for('react.provider') || type?.$$typeof === Symbol.for('react.context'))) return renderNodes(props?.children, context, `${pathName}.fragment`);
   if (typeof type === 'function') {
     let store = context.stores.get(pathName);
     if (!store) {
@@ -399,7 +400,7 @@ function assertSingleBubbleSibling(tree, author) {
 /* ── Tests ───────────────────────────────────────────────────────────────── */
 
 test('bundles chat-skin.jsx and chat-ui.jsx in memory with CSS text and a primitive stub', () => {
-  assert.deepEqual(Object.keys(skin).sort(), ['TurnProcessSkin', 'createAssistantSkin', 'createUserSkin', 'installChatSkin']);
+  assert.deepEqual(Object.keys(skin).sort(), ['TurnProcessSkin', 'createAssistantSkin', 'createUserSkin', 'installChatSkin', 'installNativeUserLabel']);
   assert.equal(typeof ui.MessageBubble, 'function');
   assert.equal(typeof ui.MessageText, 'function');
   assert.equal(typeof skin.installChatSkin, 'function');
@@ -420,7 +421,7 @@ test('install registers keyed wrappers with native key, priority-5 and no invent
     restoreDocument(descriptor);
   }
 
-  assert.deepEqual(fixture.injections.map(item => item.name), ['conversation.chat.user.images', 'conversation.chat.flow.adapter', 'conversation.chat.flow']);
+  assert.deepEqual(fixture.injections.map(item => item.name), ['conversation.chat.user.images', 'conversation.chat.flow.adapter', 'conversation.chat.user.before', 'conversation.chat.flow']);
   assert.deepEqual(fixture.registers.map(({ options }) => options.key), ['user', 'steering', 'assistant-step', 'turn-process']);
   const expectedPriority = { user: 5, steering: 2, 'assistant-step': -2, 'turn-process': -4 };
   for (const { options, component } of fixture.registers) {
@@ -809,4 +810,93 @@ test('renderers and slot registration do not touch the DOM', () => {
   } finally {
     restoreDocument(descriptor);
   }
+});
+
+/* ── DSH 0.3.0 child-seat ownership ─────────────────────────────────────── */
+
+function nativeEntryWithChildren(key, priority, children) {
+  return {
+    options: { key, priority },
+    component: function NativeMarker() {
+      return React.createElement('div', { 'data-native-marker': key });
+    },
+    locale: 'chat',
+    children,
+  };
+}
+
+test('0.3.0 seats that own called child renderers keep their native component', () => {
+  const actions = { 'conversation.chat.user.before': { kind: 'chain', scope: 'session' }, 'conversation.chat.user-actions': { kind: 'list', scope: 'session' } };
+  const assistantChildren = { 'conversation.chat.reasoning.body': { kind: 'single', scope: 'session' }, 'conversation.chat.message.images': { kind: 'single', scope: 'session' } };
+  const entries = [
+    nativeEntryWithChildren('user', 0, actions),
+    nativeEntry('steering', 0, () => ({ renderSlotChain: () => null, renderSlot: () => null })),
+    nativeEntryWithChildren('assistant-step', 0, assistantChildren),
+    nativeEntry('turn-process', 0),
+  ];
+  const fixture = installFixture(entries);
+  // `user` and `assistant-step` are not shadowed: a wrapper could not bind the
+  // `renderSlot` their native renderer calls, and re-declaring the children is
+  // refused while the official entry is mounted.
+  assert.deepEqual(fixture.registers.map(({ options }) => options.key), ['steering', 'turn-process']);
+  const steering = fixture.registers[0];
+  const view = mount(steering.component, { node: { data: { content: { text: 'x' } } }, renderFactorySlot: () => null });
+  assert.equal(findAll(view.tree, (node) => hasProp(node, 'data-native-marker')).length, 1, 'the steering wrapper still renders the official component');
+  fixture.injections.find(item => item.name === 'conversation.chat.flow').cleanup();
+});
+
+test('0.3.0 author label rides the Host user.before chain only for durable user sources', () => {
+  const name = 'conversation.chat.user.before';
+  const registers = [];
+  const injected = [];
+  const unsub = [];
+  const ctx = {
+    effect(handler) { return () => {}; },
+    slots: {
+      inject(slot, callback) { injected.push(slot); return callback(); },
+      spec(slot) { return slot === name ? { kind: 'chain', scope: 'session' } : undefined; },
+      subscribe(slot, fn) { unsub.push(slot); return () => {}; },
+      entries(slot) {
+        if (slot === 'conversation.chat.node') return [nativeEntryWithChildren('user', 0, { 'conversation.chat.user.before': { kind: 'chain', scope: 'session' }, 'conversation.chat.user-actions': { kind: 'list', scope: 'session' } })];
+        return [];
+      },
+      register(options, component) { const record = { options, component, removed: false }; registers.push(record); return () => { record.removed = true; }; },
+    },
+    sessions: { list: { getSnapshot: () => ({ byId: {} }) }, binding: () => undefined },
+  };
+  const cleanup = skin.installNativeUserLabel(ctx);
+  assert.deepEqual(injected, [name]);
+  assert.equal(registers.length, 1, 'one chain entry while the official user seat owns its children');
+  const entry = registers[0];
+  assert.equal(entry.options.name, name);
+  assert.equal(entry.options.priority, -5, 'the label wins the chain over any later source decoration at the default priority');
+  const durable = { source: { kind: 'user', rpcId: 'r1' }, kind: 'user' };
+  assert.equal(entry.options.select(durable), true, 'a durable user message gets the author label');
+  assert.equal(entry.options.select({ source: { kind: 'user' }, kind: 'steering' }), true, 'admitted steering rows share the user bubble');
+  assert.equal(entry.options.select({ source: { kind: 'agent' }, kind: 'user' }), null, 'non-user sources keep the Host row');
+  assert.equal(entry.options.select({ source: undefined, kind: 'steering' }), null, 'a synthetic steering row has no durable source');
+  const label = mount(entry.component, {});
+  const header = findOne(label.tree, (node) => host(node, 'header') && hasProp(node, 'data-sl-author'), 'author header');
+  assert.ok(hasProp(header, 'data-i18n-skip'));
+  assert.match(textOf(header), /^我$/);
+  cleanup();
+  assert.equal(registers[0].removed, true, 'cleanup withdraws the chain entry');
+});
+
+test('0.3.0 author label is not installed when the user seat owns no called child', () => {
+  const name = 'conversation.chat.user.before';
+  const registers = [];
+  const ctx = {
+    effect(handler) { return () => {}; },
+    slots: {
+      inject(slot, callback) { return callback(); },
+      spec(slot) { return slot === name ? { kind: 'chain', scope: 'session' } : undefined; },
+      subscribe() { return () => {}; },
+      entries(slot) { return slot === 'conversation.chat.node' ? [nativeEntry('user', 0, undefined, 'chat', { 'conversation.chat.user.before': { kind: 'chain', scope: 'session' } })] : []; },
+      register(options) { registers.push(options); return () => {}; },
+    },
+    sessions: { list: { getSnapshot: () => ({ byId: {} }) }, binding: () => undefined },
+  };
+  skin.installNativeUserLabel(ctx);
+  assert.equal(registers.length, 0, 'the rc.1 wrapping skin already draws the author label');
 });

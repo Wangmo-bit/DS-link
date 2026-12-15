@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 
 const output = await build({ entryPoints: ['src/client/incoming-cards.jsx'], bundle: true, write: false, format: 'cjs', platform: 'browser', external: ['react', '@deepseek-ai/*'], logLevel: 'silent' });
 const module = { exports: {} };
@@ -32,7 +33,7 @@ function harness(Component) {
   return {
     render(node) {
       cursor = 0;
-      const ref = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
+      const ref = dispatcherRef;
       const prior = ref.current;
       ref.current = dispatcher;
       try { return Component({ node }); } finally { ref.current = prior; for (const effect of pending.splice(0)) effect(); }

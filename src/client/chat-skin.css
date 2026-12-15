@@ -263,3 +263,11 @@ body[data-ds-dark-theme], html[data-ds-dark-theme] body {
   .sl-exchange-head { padding: 14px 16px; }
   .sl-exchange-scroll { padding: 8px 14px 20px; }
 }
+
+/* DSH 0.3.0: the user row keeps the official renderer (it owns the action
+   list its renderer calls). The author label arrives through the Host-owned
+   `conversation.chat.user.before` chain and the bubble surface is styled in
+   place, so copy, quote, retry and the attachment layout stay the Host's. */
+:root:not([data-sl-card-mode]) [data-chat-flow-kind="user"]:has(.sl-chat-author--native-user), :root:not([data-sl-card-mode]) [data-chat-flow-kind="steering"]:has(.sl-chat-author--native-user) { width: fit-content; max-width: min(84%, 960px); margin-left: auto; }
+.sl-chat-author--native-user { margin-bottom: 2px; }
+:root:not([data-sl-card-mode]) [data-chat-flow-kind="user"]:has(.sl-chat-author--native-user) [data-message-bubble], :root:not([data-sl-card-mode]) [data-chat-flow-kind="steering"]:has(.sl-chat-author--native-user) [data-message-bubble] { padding: 12px 16px; box-sizing: border-box; border-radius: 18px 18px 6px 18px; background: var(--sl-chat-user-surface); color: var(--sl-chat-ink); text-align: left; overflow-wrap: anywhere; }

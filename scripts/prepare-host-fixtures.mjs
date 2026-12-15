@@ -28,3 +28,16 @@ for (const [name, spec, expected] of bundles) {
 const rc5 = await readFile(join(destination,'chat-rc5/package/lib/client.js'),'utf8');
 await writeFile(join(destination,'chat-rc5/scroll-patched.js'),patchHostChat(rc5),{flag:'wx'});
 console.log('Prepared exact-version public SDK fixtures; no installed Host was read or modified.');
+// 0.3.0-rc.2: the chat client under test for the rc.2 flow bridge. Optional
+// so older registries without the release still prepare the earlier fixtures.
+if (process.env.DSH_PREPARE_RC2 === '1') {
+  const [name, spec, expected] = ['chat-rc2', '@deepseek-ai/dsh-client-ui-chat@0.3.0-rc.2', 'e5d7810390247698b94119560f46708b095d2c3901925c7118b583634f322e7a'];
+  const temp = await mkdtemp(join(destination, 'download-'));
+  const [manifest] = JSON.parse(execFileSync('npm', ['pack', spec, '--ignore-scripts', '--json', '--pack-destination', temp], { encoding: 'utf8' }));
+  const target = join(destination, name);
+  await mkdir(target);
+  execFileSync('tar', ['--no-same-owner', '-xzf', join(temp, manifest.filename), '-C', target, 'package/lib/client.js', 'package/package.json']);
+  const bytes = await readFile(join(target, 'package/lib/client.js'));
+  if (createHash('sha256').update(bytes).digest('hex') !== expected) throw Error(`Pinned SDK bytes changed: ${name}`);
+  console.log('Prepared exact 0.3.0-rc.2 chat client fixture.');
+}

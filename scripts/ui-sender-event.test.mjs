@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 import { build } from 'esbuild';
 const result = await build({ entryPoints:['src/client/outgoing-cards.jsx'],bundle:true,write:false,format:'cjs',platform:'browser',external:['react','@deepseek-ai/*'],logLevel:'silent' });
 const module={exports:{}};
@@ -19,7 +20,7 @@ function roles(value) {
   return [...(value.props?.role ? [value.props.role] : []), ...roles(value.props?.children)];
 }
 function view(targetStatus) {
-  const ref=React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher, previous=ref.current;
+  const ref=dispatcherRef, previous=ref.current;
   ref.current={useSyncExternalStore:(_subscribe,get)=>get(),useState:value=>[value,()=>{}],useEffect:()=>{}};
   try { return render({node:{data:{callId:'call',from:'A',fromDisplay:'甲',to:['B','C'],toDisplay:['乙','丙'],status:'多目标状态',targetStatus}}}); }
   finally { ref.current=previous; }

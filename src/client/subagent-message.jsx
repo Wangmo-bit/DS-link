@@ -150,9 +150,13 @@ export function installSubagentMessages(ctx) {
         const remote=ctx.get('remote.session'), dependencies={sessions:ctx.sessions,remote,workspace:ctx.uiWorkspace};
         for(const key of ['turn-trigger','context']) {
           const entries=ctx.slots.entries('conversation.chat.node').filter(entry=>entry.options.key===key);
-          const native=(entries.find(entry=>String(entry.registrant??'').includes('@deepseek-ai/dsh-client-ui-chat')) ?? entries[0]);
+          const native=(entries.find(entry=>String(entry.registrant??entry.options.registrant??'').includes('@deepseek-ai/dsh-client-ui-chat')) ?? entries[0]);
           if(!native)continue;
-          stops.push(ctx.slots.register({name:'conversation.chat.node',key,priority:(native.options.priority??0)-5,locale:native.locale||'chat',inject:native.inject},createSubagentMessageSkin(native.component,dependencies)));
+          // DSH 0.3.0 binds a child outlet only to the entry that declares it
+          // and forbids a second declaration, so a seat that owns child
+          // renderers keeps its native component untouched.
+          if(Object.keys(native.children??native.options?.children??{}).length>0)continue;
+          stops.push(ctx.slots.register({name:'conversation.chat.node',key,priority:(native.options.priority??0)-5,locale:native.locale||native.options.locale||'chat',inject:native.inject},createSubagentMessageSkin(native.component,dependencies)));
         }
         stops.push(ctx.slots.register({name:'conversation.chat.node',key:SUBAGENT_SEND_KIND},createSubagentSenderView(dependencies)));
       } catch(error) {for(const stop of stops.reverse())stop();throw error;}

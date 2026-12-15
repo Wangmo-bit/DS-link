@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 import {build} from 'esbuild';
 const output=await build({entryPoints:['src/client/native-flow.jsx'],bundle:true,write:false,format:'cjs',platform:'browser',external:['react','@deepseek-ai/*'],logLevel:'silent'});
 const mod={exports:{}};new Function('require','module','exports',output.outputFiles[0].text)(name=>name==='react'?React:{MarkdownText:()=>null},mod,mod.exports);
@@ -8,7 +9,7 @@ const turn={turn:7,status:'open',start:{time:1000},steps:[]};
 const nodes=new Map([['ctrl',{kind:'turn-process',location:{kind:'turn',turn},data:{turn:7}}],['reason',{kind:'assistant-step',location:{kind:'turn',turn},data:{turn:7,blocks:[]}}],['answer',{kind:'assistant-step',location:{kind:'turn',turn},data:{turn:7,blocks:[]}}]]);
 const groups={group:{data:{turn:7},members:[{key:'reason',groupPart:'reasoning'}]}};
 const base={sessionId:'self',pendingInputs:[],lastInputTurn:7,useChat:fn=>fn({nodes}),useSessions:fn=>fn({byId:{self:{title:'助手'}}}),useChatNode:(key,fn=x=>x)=>fn(nodes.get(key)),useChatGroup:(key,fn=x=>x)=>fn(groups[key]),usePresentation:fn=>fn({foldCompletedTurns:true,stepGrouping:'collapsed'}),NativeFlow:()=>null};
-function render(root){const ref=React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher,old=ref.current;
+function render(root){const ref=dispatcherRef,old=ref.current;
  ref.current={useState:v=>[typeof v==='function'?v():v,()=>{}],useSyncExternalStore:(_s,get)=>get(),useRef:v=>({current:v}),useMemo:f=>f(),useCallback:f=>f,useEffect:()=>{},useLayoutEffect:()=>{}};
  const walk=value=>{if(value==null||typeof value==='boolean')return null;if(Array.isArray(value))return value.map(walk).filter(Boolean);if(typeof value==='string'||typeof value==='number')return value;if(typeof value.type==='function')return walk(value.type(value.props));if(value.type===React.Fragment)return walk(value.props.children);return {type:value.type,props:value.props,children:walk(value.props.children)};};
  try{return walk(root);}finally{ref.current=old;}}

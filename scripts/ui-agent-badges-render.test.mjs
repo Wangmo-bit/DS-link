@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 import {build} from 'esbuild';
 const output=await build({entryPoints:['src/client/native-flow.jsx'],bundle:true,write:false,format:'cjs',platform:'browser',external:['react','@deepseek-ai/*'],logLevel:'silent'});
 const mod={exports:{}};new Function('require','module','exports',output.outputFiles[0].text)(name=>name==='react'?React:{MarkdownText:()=>null},mod,mod.exports);
@@ -12,7 +13,7 @@ const closed={turn:7,status:'closed',start:{time:1000},end:{time:21000},steps:[]
 const node=(kind,extra={})=>({kind,location:{kind:'turn',turn:closed},data:{turn:7,...extra}});
 
 function mount(element){
- const ref0=React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher,prior=ref0.current;
+ const ref0=dispatcherRef,prior=ref0.current;
  const slots=[];let cursor=0;
  ref0.current={useState(v){const at=cursor++;if(!(at in slots))slots[at]=typeof v==='function'?v():v;return[slots[at],next=>{slots[at]=typeof next==='function'?next(slots[at]):next;}];},useSyncExternalStore:(_s,get)=>{cursor++;return get();},useRef(v){const at=cursor++;if(!(at in slots))slots[at]={current:v};return slots[at];},useMemo(f){cursor++;return f();},useCallback(f){cursor++;return f;},useEffect(){cursor++;},useLayoutEffect(){cursor++;}};
  const walk=value=>{if(value==null||typeof value==='boolean')return null;if(Array.isArray(value))return value.map(walk).filter(Boolean);if(typeof value==='string'||typeof value==='number')return value;if(typeof value.type==='function')return walk(value.type(value.props));if(value.type===React.Fragment)return walk(value.props.children);return {type:value.type,props:value.props,children:walk(value.props.children)};};

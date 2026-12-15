@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 import { build } from 'esbuild';
 
 const result = await build({ entryPoints:['src/client/image-skin.jsx'], bundle:true,write:false,format:'cjs',platform:'browser',external:['react'],logLevel:'silent' });
@@ -10,7 +11,7 @@ const { imageBox, reservedImageBox, stableImageKey, rememberPendingImage, imageH
 
 function render(Component, props, slots=[], handoff=null) {
   let cursor=0;
-  const ref=React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
+  const ref=dispatcherRef;
   const prev=ref.current; ref.current={useRef(value){const i=cursor++;return slots[i] ??= {current:value};},useState(value){const i=cursor++;if (!(i in slots)) slots[i]=typeof value==='function'?value():value;return [slots[i],next=>{slots[i]=typeof next==='function'?next(slots[i]):next;}];},useContext(){return handoff;}};
   try { return Component(props); } finally { ref.current=prev; }
 }

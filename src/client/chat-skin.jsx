@@ -39,6 +39,29 @@ export function createUserSkin(Native) {
   };
 }
 
+// DSH 0.3.0 binds a child slot's renderer only to the entry that declares
+// it and forbids a second declaration. The official `user` seat there also
+// owns `conversation.chat.user-actions`, which its renderer calls, so a
+// shadowing wrapper would crash the native user row. On such a Host the
+// author label moves into the Host-owned decoration chain above the bubble
+// and the bubble surface comes from the stylesheet; the native row keeps its
+// own actions. Older Hosts keep the wrapping renderer below.
+function ownsChildRenderers(entry) {
+  const children = entry.children ?? entry.options?.children;
+  if (children === undefined) return false;
+  // rc.1's `user` seat owns only the message-source chain, which the wrapper
+  // already supplies as an empty fallback; every other owned child is a
+  // renderer the native component calls and that a wrapper cannot bind.
+  const owned = Object.keys(children).filter(key => key !== 'conversation.chat.user.before');
+  return owned.length > 0;
+}
+function createUserBeforeLabel() {
+  return function UserBeforeLabel() {
+    const userLabel = useUserLabel() || translateText('我');
+    return <header className="sl-chat-author sl-chat-author--native-user" data-sl-author="" data-i18n-skip="">{userLabel}</header>;
+  };
+}
+
 const EMPTY_ROWS = Object.freeze([]);
 const EMPTY_SOURCE = Object.freeze({ getSnapshot: () => EMPTY_ROWS, subscribe: () => () => {} });
 const TOOL_LABEL = Object.freeze({ bash: '运行命令', read: '读取文件', read_image: '读取图片', grep: '搜索内容', glob: '查找文件', edit: '编辑文件', write: '写入文件', web_search: '搜索网页', web_fetch: '读取网页' });
@@ -188,6 +211,7 @@ export function installChatSkin(ctx) {
   installStableUserImages(ctx);
   let bridgeAvailable=false, refreshNodeSkins=()=>{};
   installNativeFlowAdapter(ctx, available=>{bridgeAvailable=available;refreshNodeSkins();});
+  installNativeUserLabel(ctx);
   ctx.effect(() => {
     const style = document.createElement('style');
     style.dataset.plugin = 'session-link-chat-skin';
@@ -215,12 +239,20 @@ export function installChatSkin(ctx) {
         : [['user', createUserSkin], ['steering', createUserSkin], ['assistant-step', createAssistantSkin], ['turn-process', () => TurnProcessSkin]];
       for (const [key, make] of keys) {
         const matching = entries.filter(entry => entry.options.key === key);
-        const official = matching.filter(entry => String(entry.registrant ?? '').includes('@deepseek-ai/dsh-client-ui-chat'));
+        const official = matching.filter(entry => String(entry.registrant ?? entry.options.registrant ?? '').includes('@deepseek-ai/dsh-client-ui-chat'));
         // Wrap the official renderer, never borrow a peer plugin's private
         // presentation contract. Dynamic Host facades may assign precedence
         // by registration order rather than the static priority below.
         const native = (official.length ? official : matching).sort((a, b) => (a.options.priority ?? 0) - (b.options.priority ?? 0))[0];
         if (!native) continue;
+        // rc.2 (0.3.0): a seat that owns child renderers its native component
+        // calls cannot be shadowed: the renderer binds `renderSlot` only to the
+        // declaring entry and refuses a second declaration, so a wrapper would
+        // leave the native row without its child outlets. `user` is decorated
+        // through `conversation.chat.user.before` and the stylesheet instead;
+        // `assistant-step` keeps the native renderer, and bubble mode relies on
+        // the Host flow adapter (which renders the official seats unchanged).
+        if (ownsChildRenderers(native)) continue;
         const originalInject = native.inject;
         // Real slot entries keep declarations outside `options` (the core
         // normalizes options to key/id/order/label/priority). rc.1's official
@@ -268,5 +300,34 @@ export function installChatSkin(ctx) {
     sync();
     const off = subscribeDisplayMode(sync);
     return () => { off(); if (refreshNodeSkins === refresh) refreshNodeSkins = () => {}; disable(); };
+  });
+}
+
+// rc.2 (0.3.0) path: the author label above a user bubble. The chain renders
+// only for durable user and admitted-steering rows and yields `null` for any
+// other source, so pending echoes and non-user sources keep the Host's row.
+export function installNativeUserLabel(ctx) {
+  const name = 'conversation.chat.user.before';
+  return ctx.slots.inject(name, () => {
+    const spec = ctx.slots.spec?.(name);
+    if (spec?.kind !== 'chain') return () => {};
+    const stops = [];
+    const sync = () => {
+      for (const stop of stops.splice(0)) stop();
+      if (getDisplayMode() === 'card') return;
+      // The seat exists only while the official `user` renderer owns it. When a
+      // wrapping skin is active (older Hosts) the label is part of that skin.
+      const owner = ctx.slots.entries('conversation.chat.node').some(entry => entry.options.key === 'user' && ownsChildRenderers(entry));
+      if (!owner) return;
+      stops.push(ctx.slots.register({
+        name, priority: -5, locale: 'chat',
+        select: ({ source, kind }) => (kind === 'user' || kind === 'steering') && source?.kind === 'user' ? true : null,
+      }, createUserBeforeLabel()));
+    };
+    try { sync(); } catch (error) { for (const stop of stops.splice(0)) stop(); throw error; }
+    const off = [subscribeDisplayMode(sync)];
+    const offNode = ctx.slots.subscribe?.('conversation.chat.node', sync);
+    if (offNode) off.push(offNode);
+    return () => { for (const stop of off) stop(); for (const stop of stops.splice(0)) stop(); };
   });
 }

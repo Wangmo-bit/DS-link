@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 // Tiny deterministic hook harness: the project intentionally does not depend
 // on a second copy of react-dom. No side effects or network are invoked.
 const output=await build({entryPoints:['src/client/subagent-message.jsx'],bundle:true,write:false,format:'cjs',platform:'browser',external:['react','@deepseek-ai/*'],logLevel:'silent'});
@@ -15,7 +16,7 @@ const list={P:{id:'P',title:'父会话'},C:{id:'C',title:'子会话',origin:'sub
 const props={sessionId:'P',useSessions:selector=>selector({byId:list}),node:{data:{time:1000,source:{kind:'agent-message',form:'relay',senderSessionId:'C'},content:[{type:'text',text:'Agent C sent a message: '},{type:'text',text:'Hello full body'}]}}};
 function storage(value){const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>value}});return ()=>{if(original)Object.defineProperty(globalThis,'localStorage',original);else delete globalThis.localStorage;};}
 function renderToStaticMarkup(root){
- const ref=React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher,prior=ref.current;
+ const ref=dispatcherRef,prior=ref.current;
  ref.current={useState:v=>[typeof v==='function'?v():v,()=>{}],useSyncExternalStore:(_s,get)=>get(),useRef:v=>({current:v}),useEffect:()=>{},useLayoutEffect:()=>{},useCallback:f=>f};
  const walk=value=>{if(value==null||typeof value==='boolean')return '';if(Array.isArray(value))return value.map(walk).join('');if(typeof value==='string'||typeof value==='number')return String(value);if(typeof value.type==='function')return walk(value.type(value.props));if(value.type===React.Fragment)return walk(value.props.children);const attrs=Object.entries(value.props||{}).filter(([key,v])=>key.startsWith('data-')&&v!==undefined).map(([key,v])=>` ${key}=${String(v)}`).join('');return `<${String(value.type)}${attrs}>${walk(value.props?.children)}</${String(value.type)}>`;};
  try{return walk(root);}finally{ref.current=prior;}

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 import {build} from 'esbuild';
 
 const output = await build({entryPoints:['src/client/native-flow.jsx'], bundle:true, write:false, format:'cjs', platform:'browser', external:['react','@deepseek-ai/*'], logLevel:'silent'});
@@ -13,7 +14,7 @@ new Function('require','module','exports',output.outputFiles[0].text)(name => na
 // caching across renders. Effects are irrelevant to these snapshot assertions.
 function renderer() {
   const instances = new Map();
-  const dispatcher = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
+  const dispatcher = dispatcherRef;
   const equal = (a,b) => a && b && a.length === b.length && a.every((x,i) => Object.is(x,b[i]));
   function render(element) {
     const prior = dispatcher.current;

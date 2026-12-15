@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { dispatcherRef } from './ui-react-dispatcher.mjs';
 import {build} from 'esbuild';
 const output=await build({entryPoints:['src/client/native-flow.jsx'],bundle:true,write:false,format:'cjs',platform:'browser',external:['react','@deepseek-ai/*'],logLevel:'silent'});
 const mod={exports:{}};new Function('require','module','exports',output.outputFiles[0].text)(name=>name==='react'?React:{MarkdownText:()=>null},mod,mod.exports);
@@ -33,7 +34,7 @@ const base={sessionId:'self',pendingInputs:[],lastInputTurn:7,useChat:fn=>fn({no
 // Minimal but real mount loop: state persists across renders and effects run
 // until the tree settles, which is what these regressions need to be observable.
 function mount(element, rounds=8){
- const ref0=React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
+ const ref0=dispatcherRef;
  const slots=[], effects=[];
  let cursor=0, dirty=false;
  const dispatcher={

@@ -20,7 +20,7 @@ async function fixture() {
   await writeFile(target,before,{mode:0o600});await writeFile(candidate,after,{mode:0o600});await writeFile(generatorPath,generator,{mode:0o600});
   await writeFile(packageFile,JSON.stringify({name:'@deepseek-ai/dsh-client-ui-chat',version:'0.3.0-rc.2'}),{mode:0o600});
   await writeFile(coreFile,JSON.stringify({name:'@deepseek-ai/dsh',version:'0.3.0-rc.2'}),{mode:0o600});
-  const config={target,packageFile,coreFile,candidate,generator:generatorPath,backupBase,expectedVersion:'0.2.2-rc.1',beforeHash:sha(before),beforeSize:before.length,afterHash:sha(after),afterSize:after.length,mode:0o600,generatorCommit:'test',generatorHash:sha(generator)};
+  const config={target,packageFile,coreFile,candidate,generator:generatorPath,backupBase,expectedVersion:'0.3.0-rc.2',beforeHash:sha(before),beforeSize:before.length,afterHash:sha(after),afterSize:after.length,mode:0o600,generatorCommit:'test',generatorHash:sha(generator)};
   return {root,host,target,candidate,packageFile,coreFile,generatorPath,backupBase,config};
 }
 const eq = async (path, bytes) => assert.deepEqual(await readFile(path),bytes);
