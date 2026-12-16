@@ -83,3 +83,26 @@ test('card link defaults, capsule geometry, focus and receipt semantics remain u
   assert.equal(added.length, 5);
   for (const item of added) assert.ok(item.selector.split(',\n').every(s => s.startsWith(scope)), item.selector);
 });
+
+test('0.3.0 native user rows keep the Host width rules (regression: short messages folded into a narrow two-line bubble)', () => {
+  // 0.8.24-rc.1 shrank the flow item to `fit-content`, so the official
+  // `.userStack` resolved its own `82%` cap against the message's max-content
+  // width. "有什么风险?" then wrapped as "有什么风 / 险?" while a long
+  // sentence filled the column: the bubble width jumped with every message,
+  // which PRD rule 8 ("文本宽度稳定") forbids. The row must stay full width and
+  // let the official user row size and right-align the bubble itself.
+  const nativeRow = /\[data-chat-flow-kind="(?:user|steering)"\]:has\(\.sl-chat-author--native-user\)(?![^{]*\[(?:data-message-bubble)\])/g;
+  for (const item of rules) {
+    if (!nativeRow.test(item.selector)) continue;
+    nativeRow.lastIndex = 0;
+    assert.doesNotMatch(item.body, /(^|;)\s*width\s*:/i, `${item.selector} must not set width`);
+    assert.doesNotMatch(item.body, /fit-content|intrinsic|max-content|min-content/, `${item.selector} must not use an intrinsic width`);
+  }
+  // The author label itself is the only element the plugin adds to the row.
+  assert.deepEqual(rule('.sl-chat-author--native-user'), { 'margin-bottom': '2px' });
+  // The bubble surface keeps its in-place styling; it never sets a width either.
+  for (const item of rules.filter(entry => entry.selector.includes('.sl-chat-author--native-user') && entry.selector.includes('[data-message-bubble]'))) {
+    assert.doesNotMatch(item.body, /(^|;)\s*(width|max-width)\s*:/i, `${item.selector} must not set width`);
+    assert.equal(rule(item.selector)['border-radius'], '18px 18px 6px 18px');
+  }
+});

@@ -24,6 +24,10 @@ Except for **0.8.18**, **0.8.19**, **0.8.20** and **0.8.21**, these notes are hi
 
 - [0.8.16-pre.6 — 私有下载候选，仓库不公开、不发 npm](RELEASE_NOTES-0.8.16-pre.6.md) · [GitHub Release](https://github.com/Wangmo-bit/DS-link/releases/tag/v0.8.16-pre.6)
 
+## 修复候选 / Release candidate
+
+- [0.8.24 — 适配 DSH 0.3.0-rc.2：React 19、席位归属、精确桥接；rc.2 修复用户气泡宽度](RELEASE_NOTES-0.8.24.md)
+
 ## 准备候选 / Preparation candidate
 
 - [0.8.16-pre.5 — 美元金额显示修复，未公开发布](RELEASE_NOTES-0.8.16-pre.5.md)

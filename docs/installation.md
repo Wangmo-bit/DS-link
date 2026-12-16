@@ -22,14 +22,14 @@ dsh plugin --profile <你的profile> add @wangmo-bit/ds-link@0.8.21
 
 | 项目 | 当前说法 |
 | --- | --- |
-| 通信层 | 按历史版本支持 DSH `0.2.1-rc.5` / `0.2.2-rc.1` |
-| 完整 UI 验证范围 | 历史日用验证为 DSH `0.2.2-rc.1` + 精确桥；本批另验离线组件及隔离 SDK 夹具，不启动新 DSH 服务 |
-| Node.js | 24（实测 v24.21.0） |
+| 通信层 | 声明支持 DSH `0.2.1-rc.5` / `0.2.2-rc.1` / `0.2.2-rc.4` / `0.3.0-rc.2` |
+| 完整 UI 验证范围 | `0.3.0-rc.2` + 精确桥在隔离 DSH_HOME 下用真实内核与真实子代理工具验收（成对 pristine/桥接对照）；`0.2.2-rc.4` 与 `0.2.2-rc.1` 为历史日用验证 |
+| Node.js | `0.3.0-rc.2` 要求 ≥ 24.22.3（实测 v24.24.0）；旧宿主实测 v24.21.0 |
 | 平台 / 浏览器 | Linux Web；Chromium 为主验证路径 |
 | 卡片模式 | 只装插件即可，不需要 Host 桥接 |
 | 完整气泡模式 | 需要可选 Host 桥接；没有桥时只退回旧的节点皮肤，不是完整体验 |
 
-“通信层支持”只表示消息协议在这些宿主版本上做过历史验证，不等于完整气泡 UI 在 `rc.5` 上已验收。macOS、Windows、桌面客户端、其他浏览器和其他 DSH/Node 版本没有承诺完整支持，使用前请先按小范围、合成内容自查。
+“通信层支持”只表示消息协议在这些宿主版本上做过验证，不等于完整气泡 UI 在 `rc.5` 上已验收。`0.3.0-rc.2` 下**未重验**：卡片模式浏览器表现、运行中（running）Agent 提示态、`0.8.22` 的回执补查 CPU 回归。macOS、Windows、桌面客户端、其他浏览器和其他 DSH/Node 版本没有承诺完整支持，使用前请先按小范围、合成内容自查。
 
 ## 从源码构建并安装
 
@@ -60,7 +60,17 @@ dsh plugin --profile sl-test add "$TGZ"
 
 ## 显示模式与可选 Host 桥接
 
-卡片模式使用原生 Host 路径，**不需要**桥接。完整气泡流、本轮统计和 Agent 小提示需要 Host 的 `conversation.chat.flow.adapter` 接缝；原生 DSH `0.2.2-rc.1` 没有这个接缝，本仓库提供的是**源码内的可选维护工具**，不是插件安装的一部分。
+卡片模式使用原生 Host 路径，**不需要**桥接。完整气泡流、本轮统计和 Agent 小提示需要 Host 的 `conversation.chat.flow.adapter` 接缝；原生 DSH 没有这个接缝，本仓库提供的是**源码内的可选维护工具**，不是插件安装的一部分。
+
+每个 DSH 版本的桥接都是**精确版本绑定**的，工具与命令按版本分开，不能跨版本套用：
+
+| DSH 版本 | 工具 | 目标文件（相对 `--dsh-root`） |
+| --- | --- | --- |
+| `0.2.2-rc.1` | `install-host-flow-bridge-rc1.mjs` | `lib/node_modules/@deepseek-ai/dsh-client-ui-chat/lib/client.js` |
+| `0.2.2-rc.4` | `install-host-flow-bridge-rc4.mjs` | 同上 |
+| `0.3.0-rc.2` | `install-host-flow-bridge-rc2.mjs` | `lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-client-ui-chat/lib/client.js` |
+
+`0.3.0-rc.2` 的目标路径不同：它改用全局 npm 布局，各 `@deepseek-ai/*` 包位于 `dsh` 包自己的 `node_modules` 下。下文命令以 `0.3.0-rc.2` 为例，其余版本把脚本名换成上表对应工具即可；工具会自行校验版本、哈希与布局，套错版本会被拒绝而不是打错补丁。
 
 - 桥接工具不随 tgz 分发，也不会被插件安装钩子自动执行。
 - 不安装桥接时，插件仍可工作：卡片模式正常；气泡模式会退回旧的节点皮肤，正文仍可显示，但不能把演示里的完整布局、统计或 Agent 提示当作已获得。
@@ -69,16 +79,16 @@ dsh plugin --profile sl-test add "$TGZ"
 ### 只检查（默认，不写入）
 
 ```sh
-node scripts/install-host-flow-bridge-rc1.mjs --dsh-root /absolute/dsh-prefix
-node scripts/install-host-flow-bridge-rc1.mjs --dsh-root /absolute/dsh-prefix --check
+node scripts/install-host-flow-bridge-rc2.mjs --dsh-root /absolute/dsh-prefix
+node scripts/install-host-flow-bridge-rc2.mjs --dsh-root /absolute/dsh-prefix --check
 ```
 
-`--dsh-root` 是 DSH 安装前缀，必须是规范、非符号链接的绝对路径；工具会在该前缀下的 `lib/node_modules/@deepseek-ai/` 查找目标。默认是只读检查，不写 Host。检查成功会报告 `ready` 或 `already-installed`；版本、哈希、文件大小、owner、权限或符号链接不匹配时会停止，不会强行打补丁。
+`--dsh-root` 是 DSH 安装前缀，必须是规范、非符号链接的绝对路径；工具按上表布局查找目标。默认是只读检查，不写 Host。检查成功会报告 `ready` 或 `already-installed`；版本、哈希、文件大小、owner、权限或符号链接不匹配时会停止，不会强行打补丁。
 
 ### 应用（需要单独授权）
 
 ```sh
-node scripts/install-host-flow-bridge-rc1.mjs \
+node scripts/install-host-flow-bridge-rc2.mjs \
   --dsh-root /absolute/dsh-prefix \
   --apply --backup-dir /absolute/private-backups
 ```
@@ -87,9 +97,11 @@ node scripts/install-host-flow-bridge-rc1.mjs \
 
 - 备份目录必须已经存在，归当前用户所有，权限为 `0700`；工具会在里面创建私有候选、备份和收据，不会覆盖别人的目录。
 - Host 目标文件与父目录必须归当前用户所有，且没有组/其他人写权限；工具拒绝通过 `sudo` 绕过权限检查。
-- 工具只支持 Linux；它会在应用前后反复核对精确的 `0.2.2-rc.1` 宿主版本、`@deepseek-ai/dsh` / `dsh-client-ui-chat` 包身份、固定哈希、文件大小、owner、非符号链接和生成器哈希。任何一项变了就停止。
+- 工具只支持 Linux；它会在应用前后反复核对工具所绑定的那个精确宿主版本（`rc2` 工具即 `0.3.0-rc.2`）、`@deepseek-ai/dsh` / `dsh-client-ui-chat` 包身份、固定哈希、文件大小、owner、非符号链接和生成器哈希。任何一项变了就停止。
 - 这是**独立的 Host 维护动作**，不是官方插件安装；工具不修改 profile、账本、服务，也不重启任何东西。应用结果会带 `restarted: false` 和备份收据。
 - 宿主升级可能覆盖桥接。升级后要重新检查精确版本和哈希；不匹配就停，不要自动重装旧桥，也不要套用旧哈希。
+
+**关于 `umask` 的前置条件。** 工具要求目标文件及其每一级父目录都归当前用户所有，且没有组/其他人写权限。若 DSH 是在 `umask 0002` 下安装的（目录 `775`、文件 `664`），只读检查也会报 `Host file and parent must be controlled by the current user` 而停止。这是刻意的安全门，不要用 `sudo` 或放宽检查绕过；由安装所有者确认后，先把该前缀整树改为 `go-w`（如 `chmod -R go-w`），再重新运行检查。没有桥接时插件仍可正常收发，只是没有完整气泡流、本轮统计与 Agent 提示。
 
 ### 桥接回退
 

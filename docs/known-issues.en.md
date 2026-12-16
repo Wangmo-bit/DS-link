@@ -4,6 +4,7 @@
 
 - **Full bubble flow / Agent hints missing:** the stock Host lacks the optional composition seam. Check the compatibility matrix; never force-patch an unknown bundle. Card mode is available without the bridge; node-level bubble fallback is not full support.
 - **Host upgrade changes the UI:** upgrades may replace the bridge. Re-check the exact version and bytes; do not automatically reinstall an old bridge.
+- **My own bubble width jumps and short messages fold into two lines:** a defect of `0.8.24-rc.1` on DSH `0.3.0-rc.2`, fixed in `0.8.24-rc.2`. Upgrade the plugin; the bridge does not need to be reapplied. It is a client-only change and takes effect after a browser refresh.
 - **No quote icon on my own message:** the added action uses the assistant action slot. Select user text and use the Host's quote action instead.
 - **Only the start of a long reply was quoted:** quotes over 1,200 code points use a marked opening excerpt. Select a later passage explicitly when needed.
 - **Markdown in the preview:** source text preserves formatting markers; the preview is not promised to be rich text.
