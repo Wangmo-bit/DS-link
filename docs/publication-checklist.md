@@ -11,7 +11,7 @@
 - **GitHub Release**：`https://github.com/Wangmo-bit/DS-link/releases/tag/v0.8.24`，非草稿、非预发布；匿名下载 SHA-256 与本地一致。
 - **npm**：`@wangmo-bit/ds-link@0.8.24` 已上线并成为 latest；registry tarball SHA-256 与 GitHub 资产一致，隔离 profile 从 registry 安装通过（0.8.24，runtime id `session-link-runtime-0-8-24`）。
 - **验证**：隔离容器 559/559 通过、0 跳过（Node 24.24.0，非 root、只读根、断网、独立 `/tmp` tmpfs）；隔离 profile 从 tgz 安装后，真实 DSH 0.3.0-rc.2 内核 + 精确桥接浏览器冒烟通过：完整气泡流、本轮统计、双会话收发与回复、刷新后保持、0 页面报错；用户气泡宽度修复（116 / 298 px，均为单行）。
-- **日用/生产**：生产 profile 仍为 `0.8.24-rc.2`，客户端 bundle 与 0.8.24 相同；是否切换到 npm 正式 0.8.24 由所有者另行确认。
+- **日用/生产**：已通过官方插件入口从 npm 安装正式 `0.8.24`（此前为 `0.8.24-rc.2` tgz）；客户端 bundle 与 rc.2 相同。安装未重启 Host，运行中进程在下次重载后切换入口版本常量。
 
 ## 0.8.21 发布记录（2026-11-14）
 
