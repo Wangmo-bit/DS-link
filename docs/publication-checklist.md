@@ -2,7 +2,16 @@
 
 [发布说明](../RELEASING.md) · [准备验收](open-source-readiness.md) · [首页](../README_ZH.md)
 
-> 0.8.21 已公开发布：仓库公开、npm latest 与 GitHub Release 同步上线、匿名下载与隔离安装通过。本页保留发布与验收记录。
+> 0.8.24 已公开发布：仓库公开、npm latest 与 GitHub Release 同步上线、匿名下载与隔离安装通过。本页保留发布与验收记录。
+
+## 0.8.24 发布记录（2026-12-17）
+
+- **源码提交**：`56665ae`，tag `v0.8.24`；发布说明见 [RELEASE_NOTES-0.8.24.md](releases/RELEASE_NOTES-0.8.24.md)。代码与候选 `0.8.24-rc.2` 相同，只换版本号。
+- **制品**：49 文件，`wangmo-bit-ds-link-0.8.24.tgz`，SHA-256 `2c7383420d2445d916dd30d9cd73b8d0153f80e1ed40f733bac4e0401c3dab8c`。
+- **GitHub Release**：`https://github.com/Wangmo-bit/DS-link/releases/tag/v0.8.24`，非草稿、非预发布；匿名下载 SHA-256 与本地一致。
+- **npm**：`@wangmo-bit/ds-link@0.8.24` 已上线并成为 latest；registry tarball SHA-256 与 GitHub 资产一致，隔离 profile 从 registry 安装通过（0.8.24，runtime id `session-link-runtime-0-8-24`）。
+- **验证**：隔离容器 559/559 通过、0 跳过（Node 24.24.0，非 root、只读根、断网、独立 `/tmp` tmpfs）；隔离 profile 从 tgz 安装后，真实 DSH 0.3.0-rc.2 内核 + 精确桥接浏览器冒烟通过：完整气泡流、本轮统计、双会话收发与回复、刷新后保持、0 页面报错；用户气泡宽度修复（116 / 298 px，均为单行）。
+- **日用/生产**：生产 profile 仍为 `0.8.24-rc.2`，客户端 bundle 与 0.8.24 相同；是否切换到 npm 正式 0.8.24 由所有者另行确认。
 
 ## 0.8.21 发布记录（2026-11-14）
 
@@ -50,6 +59,8 @@
 - 仍存在的历史缓存说明：GitHub 可能通过已知旧 SHA 返回旧提交；仓库从未提前公开、无 fork，外部不知道旧 SHA。如需彻底清理缓存，联系 GitHub Support。
 
 ## English summary
+
+Release 0.8.24 is public: the source commit is `56665ae` (tag `v0.8.24`), the npm package is latest, and the GitHub release tarball is anonymously downloadable. The registry and GitHub tarballs have the same SHA-256 (`2c738342…ab8c`) and the same 49 files; an isolated registry install passed, and the full suite passed 559/559 in the isolated container (0 skipped). The code is identical to the `0.8.24-rc.2` candidate; only the version number changed.
 
 Release 0.8.21 is public: the source commit is `d77bd2c` (tag `v0.8.21`), the npm package is latest, and the GitHub release tarball is anonymously downloadable. The registry and GitHub tarballs have the same SHA-256 (`5332fedf…15d1`) and the same 46 files; an isolated registry install passed, and the full suite passed 526/526 in the isolated container. Returning to a cached session now reuses the registered card Definition, pre-binds event ownership and keeps the grouping snapshot, so capsules paint with the first render. The repository remains public.
 
