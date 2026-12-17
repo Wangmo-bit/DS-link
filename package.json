@@ -1,6 +1,6 @@
 {
   "name": "@wangmo-bit/ds-link",
-  "version": "0.8.24-rc.2",
+  "version": "0.8.24",
   "description": "DS-link: local session collaboration with bubble and card views for DeepSeek Harness",
   "repository": {
     "type": "git",
@@ -26,8 +26,8 @@
     "dsh": "0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.4 || 0.3.0-rc.2"
   },
   "exports": {
-    ".": "./src/host/entry-0.8.24-rc.2.js",
-    "./runtime-0.8.24-rc.2": "./src/host/entry-0.8.24-rc.2.js",
+    ".": "./src/host/entry-0.8.24.js",
+    "./runtime-0.8.24": "./src/host/entry-0.8.24.js",
     "./package.json": "./package.json",
     "./client": "./dist/client.js"
   },

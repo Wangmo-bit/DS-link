@@ -1,10 +1,10 @@
 # 0.8.24 — 适配 DSH 0.3.0-rc.2 / Adapted to DSH 0.3.0-rc.2
 
-Release candidate, not published to npm. No protocol, ledger-format, permission or card-mode changes are included. The Host bridge for `0.3.0-rc.2` is a separate, exact-version maintenance action and is not part of this package.
+`0.8.24` is the public release of the content first shipped as the `0.8.24-rc.1` / `0.8.24-rc.2` candidates: no code changed, only the version number. No protocol, ledger-format, permission or card-mode changes are included. The Host bridge for `0.3.0-rc.2` is a separate, exact-version maintenance action and is not part of this package.
 
-候选版本，未发布到 npm。本次不改协议、账本格式、权限或卡片模式。`0.3.0-rc.2` 的 Host 桥接是独立的精确版本维护动作，不随本包分发。
+`0.8.24` 是 `0.8.24-rc.1` / `0.8.24-rc.2` 两个候选内容的正式版：代码不变，只换编号。本次不改协议、账本格式、权限或卡片模式。`0.3.0-rc.2` 的 Host 桥接是独立的精确版本维护动作，不随本包分发。
 
-## 0.8.24-rc.1 — 适配 / Adaptation
+## 候选 rc.1 — 适配 / Adaptation
 
 - `engines.dsh` 与 `dsh-llm` / `dsh-tools` peer 增加 `0.3.0-rc.2`；React peer 改为 `^19.3.1`（宿主已升级到 React 19），`react-dom` 为可选 peer；cordis / schemastery 范围同步放宽。
 - 0.3.0 只把子槽的 `renderSlot` 绑定给**声明该子槽**的条目，并拒绝第二个条目重复声明；官方用户渲染器还会调用 `conversation.chat.user-actions`。原先“低优先级遮蔽再包一层”会让原生用户行报 `renderSlot is not a function`。现在拥有被调用子渲染器的席位保留官方组件；作者标签改走宿主自有的 `conversation.chat.user.before` 链，气泡表面就地设样式。`0.2.2-rc.1` / `rc.4` 路径不变。
@@ -18,7 +18,7 @@ Release candidate, not published to npm. No protocol, ledger-format, permission 
 - Adds the exact-version bridge generator and maintenance tool for `0.3.0-rc.2` (see the [installation guide](../installation.en.md)).
 - 558/558 in isolated tests; paired pristine/bridged comparison on the real `0.3.0-rc.2` kernel with the real subagent tool passed.
 
-## 0.8.24-rc.2 — 修复 / Fix
+## 候选 rc.2 — 修复 / Fix
 
 - 修复 0.3.0-rc.2 下用户气泡宽度随消息长短跳动、短消息被折成两行（“有什么风 / 险?”）。原因是 rc.1 把外层行收缩为 `fit-content`，宿主自己的 `.userStack` 再按 `82%` 上限相对这个收缩后的宽度取值，短消息被连环压窄。现在该行保持满宽，宽度与右对齐交还宿主规则；实测“有什么风险？”由 95px 两行恢复为 116px 一行，长句由两行恢复为一行。
 - 新增静态回归测试：0.3.0 路径的用户行与气泡不得再设置 `width` 或任何 intrinsic 宽度；把旧规则放回去该测试会立即失败。
